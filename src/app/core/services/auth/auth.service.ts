@@ -8,7 +8,7 @@ import {
   RefreshTokenRequest,
   RefreshTokenResponse,
   UserProfileResponse
-} from '../../models/auth.model';
+} from '../../utils/models/auth.model';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {

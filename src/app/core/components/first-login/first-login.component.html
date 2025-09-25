@@ -1,0 +1,78 @@
+<div class="min-h-screen flex items-center justify-center bg-gray-100 px-4">
+  <div class="max-w-4xl w-full bg-white shadow-xl rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2">
+    
+    <!-- Colonne gauche : message / instructions -->
+    <div class="bg-indigo-600 text-white p-8 flex flex-col justify-center space-y-6">
+      <span class="material-icons text-6xl">verified_user</span>
+      <h2 class="text-3xl font-bold">Bienvenue chez E&J</h2>
+      <p class="text-indigo-100 text-lg">
+        Pour sécuriser votre connexion, veuillez définir un mot de passe sécurisé. 
+        Cela garantira un accès complet et sécurisé à votre espace professionnel.
+      </p>
+
+      <div class="bg-indigo-50 text-indigo-800 p-4 rounded-lg flex items-start space-x-3">
+        <span class="material-icons text-indigo-600">info</span>
+        <p class="text-sm">
+          Votre mot de passe temporaire vous a été envoyé par email. 
+          Veillez à le changer lors de votre première connexion pour garantir la sécurité de votre compte.
+        </p>
+      </div>
+    </div>
+
+    <!-- Colonne droite : formulaire -->
+    <div class="p-8 flex flex-col justify-center">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-5">
+        
+        <!-- Ancien mot de passe -->
+        <div class="space-y-1">
+          <label class="block text-gray-700 font-medium">Mot de passe actuel</label>
+          <div class="relative">
+            <span class="material-icons absolute left-3 top-2.5 text-gray-400">lock</span>
+            <input 
+              type="password"
+              formControlName="oldPassword"
+              placeholder="••••••"
+              class="w-full pl-10 border px-3 py-2 rounded-lg focus:ring-2 focus:ring-indigo-500 transition"
+            />
+          </div>
+        </div>
+
+        <!-- Nouveau mot de passe -->
+        <div class="space-y-1">
+          <label class="block text-gray-700 font-medium">Nouveau mot de passe</label>
+          <div class="relative">
+            <span class="material-icons absolute left-3 top-2.5 text-gray-400">vpn_key</span>
+            <input 
+              type="password"
+              formControlName="newPassword"
+              placeholder="Minimum 8 caractères"
+              class="w-full pl-10 border px-3 py-2 rounded-lg focus:ring-2 focus:ring-indigo-500 transition"
+            />
+          </div>
+        </div>
+
+        <!-- Confirmation -->
+        <div class="space-y-1">
+          <label class="block text-gray-700 font-medium">Confirmer le mot de passe</label>
+          <div class="relative">
+            <span class="material-icons absolute left-3 top-2.5 text-gray-400">check_circle</span>
+            <input 
+              type="password"
+              formControlName="confirmPassword"
+              placeholder="Confirmer le mot de passe"
+              class="w-full pl-10 border px-3 py-2 rounded-lg focus:ring-2 focus:ring-indigo-500 transition"
+            />
+          </div>
+        </div>
+
+        <!-- Bouton -->
+        <button type="submit"
+                class="w-full flex items-center justify-center space-x-2 bg-indigo-600 text-white px-4 py-3 rounded-lg font-medium hover:bg-indigo-700 transition">
+          <span class="material-icons">lock_open</span>
+          <span>Mettre à jour le mot de passe</span>
+        </button>
+      </form>
+    </div>
+    
+  </div>
+</div>

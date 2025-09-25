@@ -1,0 +1,51 @@
+<div class="p-6 bg-white rounded-xl shadow-md max-w-2xl mx-auto">
+  <h2 class="text-2xl font-semibold mb-6 text-gray-800">
+    {{ isEdit ? 'Modifier un commercial' : 'Ajouter un commercial' }}
+  </h2>
+
+  <form [formGroup]="userForm" (ngSubmit)="onSubmit()" class="space-y-4">
+    <!-- Nom -->
+    <div>
+      <label class="block text-gray-700 font-medium mb-1">Nom</label>
+      <input type="text" formControlName="username"
+             placeholder="Entrez le nom"
+             class="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      <p *ngIf="userForm.get('username')?.invalid && userForm.get('username')?.touched"
+         class="text-sm text-red-500 mt-1">Nom requis</p>
+    </div>
+
+    <!-- Email -->
+    <div>
+      <label class="block text-gray-700 font-medium mb-1">Email</label>
+      <input type="email" formControlName="email"
+             placeholder="exemple@mail.com"
+             class="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      <p *ngIf="userForm.get('email')?.invalid && userForm.get('email')?.touched"
+         class="text-sm text-red-500 mt-1">Email invalide</p>
+    </div>
+
+    <!-- Téléphone -->
+    <div>
+      <label class="block text-gray-700 font-medium mb-1">Téléphone</label>
+      <input type="text" formControlName="phoneNumber"
+             placeholder="+224 620 00 00 00"
+             class="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      <p *ngIf="userForm.get('phoneNumber')?.invalid && userForm.get('phoneNumber')?.touched"
+         class="text-sm text-red-500 mt-1">Numéro invalide</p>
+    </div>
+
+    <!-- Boutons -->
+    <div class="flex justify-end space-x-3 pt-4">
+      <button type="button"
+              class="px-4 py-2 rounded-lg bg-gray-300 hover:bg-gray-400"
+              (click)="onCancel()">
+        Annuler
+      </button>
+      <button type="submit"
+              [disabled]="userForm.invalid"
+              class="px-5 py-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50">
+        {{ isEdit ? 'Mettre à jour' : 'Créer' }}
+      </button>
+    </div>
+  </form>
+</div>

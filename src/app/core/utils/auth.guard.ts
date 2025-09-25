@@ -12,12 +12,11 @@ export const authGuard: CanActivateFn = () => {
     return false;
   }
 
-  // Ici, on se contente de bloquer si l'utilisateur n'a pas de rôle
   const role = authService.getRole();
   if (!role) {
     router.navigate(['/login']);
     return false;
   }
 
-  return true; // le composant chargé décidera du layout
+  return true; // seulement vérification login/role
 };

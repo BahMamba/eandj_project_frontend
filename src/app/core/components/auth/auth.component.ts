@@ -5,9 +5,9 @@ import { AuthService } from '../../services/auth/auth.service';
 import { NotificationService } from '../../services/modals/notification.service';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { finalize } from 'rxjs/operators';
 
 @Component({
+  standalone: true,
   imports: [ReactiveFormsModule, CommonModule],
   templateUrl: './auth.component.html',
   styleUrls: ['./auth.component.css']
@@ -26,21 +26,24 @@ export class AuthComponent {
   isLoading = false;
 
   onSubmit(): void {
-    if (!this.loginForm.valid) return;
+    if (!this.loginForm.valid) {
+      this.notify.showAlert('Veuillez remplir tous les champs correctement');
+      return;
+    }
 
     this.isLoading = true;
     const request: LoginRequest = this.loginForm.value as LoginRequest;
 
     this.authService.login(request).subscribe({
-    next: (res) => {
-      const role = this.authService.getRole();
-      this.notify.showToast(`Bienvenue ${res.email}!`);
-      this.router.navigate([role === 'ADMIN' ? '/admin' : '/commercial']); // une seule navigation
-    },
-    error: (err) => {
-      this.notify.showAlert(err.error?.message || 'Erreur inattendue.');
-    }
-  });
-
+      next: (res) => {
+        const email = localStorage.getItem('user_email') || res.email;
+        this.notify.showToast(`Bienvenue ${email}!`);
+        this.isLoading = false;
+      },
+      error: (err) => {
+        this.notify.showAlert(err.message || 'Échec de la connexion');
+        this.isLoading = false;
+      }
+    });
   }
 }

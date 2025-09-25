@@ -8,6 +8,7 @@ export interface LoginResponse {
   refreshToken: string;
   email: string;
   role: 'ADMIN' | 'COMMERCIAL';
+  firstLogin: boolean;
 }
 
 export interface RefreshTokenRequest {
@@ -24,4 +25,5 @@ export interface UserProfileResponse {
   email: string;
   phoneNumber: string;
   role: 'ADMIN' | 'COMMERCIAL';
+  firstLogin: boolean;
 }

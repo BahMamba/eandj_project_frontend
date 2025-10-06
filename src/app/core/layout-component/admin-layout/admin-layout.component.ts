@@ -1,13 +1,13 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterOutlet } from '@angular/router';
+import { RouterModule, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../services/auth/auth.service';
 import { NotificationService } from '../../services/modals/notification.service';
 import { UserProfileResponse } from '../../utils/models/auth.model';
 import { Router } from '@angular/router';
 
 @Component({
-  imports:[CommonModule, RouterOutlet],
+  imports:[CommonModule, RouterOutlet, RouterModule],
   selector: 'app-admin-layout',
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.css'

@@ -13,6 +13,9 @@
         "build": {
           "builder": "@angular-devkit/build-angular:application",
           "options": {
+              "allowedCommonJsDependencies": [
+                "leaflet"
+            ],
             "outputPath": "dist/ej_platform-frontend",
             "index": "src/index.html",
             "browser": "src/main.ts",
@@ -27,6 +30,9 @@
               }
             ],
             "styles": [
+              "node_modules/maplibre-gl/dist/maplibre-gl.css",
+              "node_modules/leaflet/dist/leaflet.css",
+              "node_modules/leaflet-draw/dist/leaflet.draw.css",
               "src/styles.css"
             ],
             "scripts": []

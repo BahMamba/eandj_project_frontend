@@ -26,6 +26,9 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./core/layout-component/admin-layout/admin-layout.component').then(m => m.AdminLayoutComponent),
     children: [
+
+      { path: 'maps', loadComponent: () => import('./core/components/maps/maps.component').then(m=>m.MapsComponent)},
+
       { path: 'users', loadComponent: () => import('./core/components/user-managing/user-managing.component').then(m => m.UserManagingComponent) },
       { path: 'add/commercial', loadComponent: () => import('./core/components/user-form/user-form.component').then(m => m.UserFormComponent) },
       { path: 'edit/commercial/:id', loadComponent: () => import('./core/components/user-form/user-form.component').then(m => m.UserFormComponent) },

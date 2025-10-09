@@ -30,12 +30,12 @@
               }
             ],
             "styles": [
-              "node_modules/maplibre-gl/dist/maplibre-gl.css",
-              "node_modules/leaflet/dist/leaflet.css",
-              "node_modules/leaflet-draw/dist/leaflet.draw.css",
-              "src/styles.css"
-            ],
-            "scripts": []
+  "node_modules/mapbox-gl/dist/mapbox-gl.css",
+  "node_modules/@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css",
+  "src/styles.css"
+]
+,
+           "scripts": []
           },
           "configurations": {
             "production": {

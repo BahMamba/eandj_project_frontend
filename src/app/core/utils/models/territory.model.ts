@@ -1,4 +1,3 @@
-// src/app/utils/models/territoire.model.ts
 export interface TerritoireDTO {
   responsableId: number;
   nom: string;

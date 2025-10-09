@@ -1,112 +1,71 @@
-// src/app/core/components/maps/maps.component.ts
 import { CommonModule } from '@angular/common';
-import { Component, Input, AfterViewInit, inject } from '@angular/core';
-import maplibregl, { Map, NavigationControl, LngLatBounds } from 'maplibre-gl';
+import { Component, Input, AfterViewInit, OnDestroy, inject } from '@angular/core';
+import mapboxgl, { Map, NavigationControl, LngLatBounds } from 'mapbox-gl';
 import { NotificationService } from '../../services/modals/notification.service';
 import { TerritoireResponseDTO } from '../../utils/models/territory.model';
+import { MapService } from '../../services/maps/maps.service';
 
 @Component({
   selector: 'app-maps',
   standalone: true,
   imports: [CommonModule],
   templateUrl: './maps.component.html',
-  styleUrl: './maps.component.css',
+  styleUrls: ['./maps.component.css'],
 })
-export class MapsComponent implements AfterViewInit {
+export class MapsComponent implements AfterViewInit, OnDestroy {
   private notify = inject(NotificationService);
+  private mapService = inject(MapService);
   private map!: Map;
-  currentStyle: 'streets' | 'satellite' = 'streets';
 
   @Input() territoires: TerritoireResponseDTO[] = [];
-
-  private readonly MAP_CONFIG = {
-    container: 'map',
-    center: [-13.6777, 9.5350] as [number, number], // Conakry
-    zoom: 9,
-    styles: {
-      streets: 'https://api.maptiler.com/maps/streets-v2/style.json?key=do6ucjXvgd38gQyWUM3i',
-      satellite: 'https://api.maptiler.com/maps/hybrid/style.json?key=do6ucjXvgd38gQyWUM3i',
-    },
+  @Input() initialCenter: [number, number] = [-13.6777, 9.5350]; // Conakry
+  @Input() initialZoom: number = 9;
+  @Input() mapStyles: { [key: string]: string } = {
+    streets: 'mapbox://styles/mapbox/streets-v11',
+    hybrid: 'mapbox://styles/mapbox/satellite-streets-v11',
   };
 
+  currentStyle: 'streets' | 'hybrid' = 'streets';
+
   ngAfterViewInit(): void {
-    this.initMap();
-  }
-
-  private initMap(): void {
-    this.map = new maplibregl.Map({
-      container: this.MAP_CONFIG.container,
-      style: this.MAP_CONFIG.styles.streets,
-      center: this.MAP_CONFIG.center,
-      zoom: this.MAP_CONFIG.zoom,
-    });
-
+    this.map = this.mapService.initMap('map', this.mapStyles[this.currentStyle], this.initialCenter, this.initialZoom);
     this.map.addControl(new NavigationControl({ showCompass: true }), 'top-right');
 
     this.map.on('load', () => {
       this.loadTerritoires();
-      setTimeout(() => this.map.resize(), 0); // Recalcul pour *ngIf
+    });
+
+    this.map.on('error', (e) => {
+      const message = e.error?.message ?? 'Erreur inconnue sur la carte';
+      this.notify.showAlert(message);
     });
   }
 
-  switchStyle(style: 'streets' | 'satellite'): void {
+  private loadTerritoires(): void {
+    if (!this.territoires?.length) return;
+
+    this.territoires.forEach((t) => this.mapService.addTerritoireToMap(this.map, t));
+
+    const bounds = this.mapService.calculateBounds(this.territoires);
+    if (bounds) this.map.fitBounds(bounds, { padding: 50 });
+  }
+
+  switchStyle(style: 'streets' | 'hybrid'): void {
     if (this.currentStyle === style) return;
     this.currentStyle = style;
-    this.map.setStyle(this.MAP_CONFIG.styles[style]);
+    this.map.setStyle(this.mapStyles[style]);
     this.map.once('style.load', () => this.loadTerritoires());
   }
 
-  recenterToConakry(): void {
-    this.map.flyTo({ center: this.MAP_CONFIG.center, zoom: this.MAP_CONFIG.zoom, essential: true });
+  recenter(): void {
+    this.map.flyTo({
+      center: this.initialCenter,
+      zoom: this.initialZoom,
+      essential: true,
+    });
   }
 
-  private loadTerritoires(): void {
-    this.territoires.forEach((territoire) => this.addTerritoireLayer(territoire));
-    if (this.territoires.length) this.map.fitBounds(this.calculateBounds(), { padding: 50 });
-  }
-
-  private addTerritoireLayer({ id, nom, responsable, polygoneJson }: TerritoireResponseDTO): void {
-    try {
-      const geoJson = JSON.parse(polygoneJson);
-      const sourceId = `territoire-${id}`;
-
-      this.map.addSource(sourceId, { type: 'geojson', data: geoJson });
-
-      this.map.addLayer({
-        id: `${sourceId}-fill`,
-        type: 'fill',
-        source: sourceId,
-        paint: { 'fill-color': '#4f46e5', 'fill-opacity': 0.3 },
-      });
-
-      this.map.addLayer({
-        id: `${sourceId}-outline`,
-        type: 'line',
-        source: sourceId,
-        paint: { 'line-color': '#4f46e5', 'line-width': 2, 'line-opacity': 0.8 },
-      });
-
-      this.map.on('click', `${sourceId}-fill`, (e) =>
-        new maplibregl.Popup()
-          .setLngLat(e.lngLat)
-          .setHTML(`<b>${nom}</b><br>Responsable: ${responsable}`)
-          .addTo(this.map)
-      );
-
-      this.map.on('mouseenter', `${sourceId}-fill`, () => (this.map.getCanvas().style.cursor = 'pointer'));
-      this.map.on('mouseleave', `${sourceId}-fill`, () => (this.map.getCanvas().style.cursor = ''));
-    } catch {
-      this.notify.showAlert(`Erreur GeoJSON pour ${nom}`);
-    }
-  }
-
-  private calculateBounds(): LngLatBounds {
-    const bounds = new LngLatBounds();
-    this.territoires.forEach(({ polygoneJson }) =>
-      JSON.parse(polygoneJson).coordinates[0].forEach(([lng, lat]: [number, number]) =>
-        bounds.extend([lng, lat])
-      )
-    );
-    return bounds;
+  ngOnDestroy(): void {
+    this.map?.remove();
   }
 }

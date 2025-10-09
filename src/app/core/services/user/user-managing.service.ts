@@ -11,7 +11,7 @@ export class UserManagingService {
   private http = inject(HttpClient);
   private readonly API_URL = 'http://localhost:8080/api/users';
 
-  // 🔹 Récupérer tous les utilisateurs avec recherche & pagination
+  // Récupérer tous les utilisateurs avec recherche & pagination
   getAllUsers(
     keyword: string = '',
     page: number = 0,
@@ -29,25 +29,25 @@ export class UserManagingService {
       .pipe(catchError(err => throwError(() => err)));
   }
 
-  // 🔹 Récupérer un utilisateur par ID
+  // Récupérer un utilisateur par ID
   getUserById(id: number): Observable<UserResponseDTO> {
     return this.http.get<UserResponseDTO>(`${this.API_URL}/${id}`)
       .pipe(catchError(err => throwError(() => err)));
   }
 
-  // 🔹 Créer un commercial
+  // Créer un commercial
   createCommercial(user: UserDTO): Observable<UserResponseDTO> {
     return this.http.post<UserResponseDTO>(`${this.API_URL}/commercial`, user)
       .pipe(catchError(err => throwError(() => err)));
   }
 
-  // 🔹 Mettre à jour un utilisateur
+  // Mettre à jour un utilisateur
   updateUser(id: number, user: UserDTO): Observable<UserResponseDTO> {
     return this.http.put<UserResponseDTO>(`${this.API_URL}/${id}`, user)
       .pipe(catchError(err => throwError(() => err)));
   }
 
-  // 🔹 Supprimer un utilisateur
+  // Supprimer un utilisateur
   deleteUser(id: number): Observable<void> {
     return this.http.delete<void>(`${this.API_URL}/${id}`)
       .pipe(catchError(err => throwError(() => err)));

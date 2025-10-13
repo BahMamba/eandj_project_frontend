@@ -11,21 +11,22 @@ export class TerritoireService {
   private readonly API_URL = 'http://localhost:8080/api/territoires';
 
   // Récupérer tous les territoires avec pagination/filtres
-  getAllTerritoires(
+   getAllTerritoires(
     nom: string = '',
-    responsableId: number | null = null,
+    responsableNom: string = '',
     page: number = 0,
     size: number = 10
   ): Observable<Page<TerritoireResponseDTO>> {
     let params = new HttpParams()
       .set('page', page)
       .set('size', size);
-    if (nom) params = params.set('nom', nom);
-    if (responsableId) params = params.set('responsableId', responsableId);
+
+    if (nom.trim()) params = params.set('nom', nom.trim());
+    if (responsableNom.trim()) params = params.set('responsableNom', responsableNom.trim());
 
     return this.http
       .get<Page<TerritoireResponseDTO>>(this.API_URL, { params })
-      .pipe(catchError((err) => throwError(() => err)));
+      .pipe(catchError(err => throwError(() => err)));
   }
 
   // Récupérer un territoire par ID

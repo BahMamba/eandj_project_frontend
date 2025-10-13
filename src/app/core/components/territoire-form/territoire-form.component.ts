@@ -38,11 +38,9 @@ export class TerritoireFormComponent implements OnInit {
       nom: ['', Validators.required],
       responsableId: [null, Validators.required],
     });
-
     this.loadCommerciaux();
   }
 
-  /** Charger la liste des commerciaux */
   loadCommerciaux(): void {
     this.usersService.getAllUsers('', 0, 100).subscribe({
       next: (res) => (this.commerciaux = res.content),
@@ -50,13 +48,11 @@ export class TerritoireFormComponent implements OnInit {
     });
   }
 
-  /** Appelé quand la carte est initialisée */
   onMapReady(map: mapboxgl.Map): void {
     this.map = map;
     this.draw = this.mapService.enableDrawing(map);
   }
 
-  /** Soumettre le territoire */
   submit(): void {
     if (this.form.invalid) {
       this.notify.showAlert('Veuillez remplir tous les champs');
@@ -81,10 +77,7 @@ export class TerritoireFormComponent implements OnInit {
         this.form.reset();
         this.mapService.clearDraw(this.draw);
       },
-      error: (err) => {
-        console.error(err);
-        this.notify.showAlert('Erreur lors de la création du territoire');
-      },
+      error: () => this.notify.showAlert('Erreur lors de la création du territoire'),
     });
   }
 }

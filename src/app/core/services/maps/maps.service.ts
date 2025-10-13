@@ -12,6 +12,7 @@ export class MapService {
     mapboxgl.accessToken = this.MAPBOX_TOKEN;
   }
 
+  /** Initialiser la carte */
   initMap(containerId: string, styleUrl: string, center: [number, number], zoom: number): Map {
     return new mapboxgl.Map({
       container: containerId,
@@ -23,66 +24,62 @@ export class MapService {
     });
   }
 
-
-  enableDrawing(map: mapboxgl.Map): MapboxDraw {
+  /** Activer le dessin de polygone */
+  enableDrawing(map: Map): MapboxDraw {
     const draw = new MapboxDraw({
       displayControlsDefault: false,
-      controls: {
-        polygon: true,
-        trash: true,
-      },
+      controls: { polygon: true, trash: true },
       defaultMode: 'draw_polygon',
     });
     map.addControl(draw, 'top-left');
     return draw;
   }
 
-
+  /** Récupérer le GeoJSON dessiné */
   getDrawnPolygonGeoJson(draw: MapboxDraw): string | null {
     const data = draw.getAll();
-    if (data.features.length === 0) return null;
-    return JSON.stringify(data.features[0].geometry);
+    return data.features.length ? JSON.stringify(data.features[0].geometry) : null;
   }
 
-  /** Nettoyer le dessin */
+  /** Supprimer tous les dessins */
   clearDraw(draw: MapboxDraw): void {
     draw.deleteAll();
   }
 
-
-  addTerritoireToMap(map: Map, territoire: TerritoireResponseDTO): void {
+  /**
+   * Ajouter un territoire sur la carte
+   * @param color Couleur dynamique pour le responsable
+   */
+  addTerritoireToMap(map: Map, territoire: TerritoireResponseDTO, color: string = '#4f46e5'): void {
     const { id, nom, responsable, polygoneJson } = territoire;
     const sourceId = `territoire-${id}`;
 
     try {
       const geoJson = JSON.parse(polygoneJson);
 
-      // Ajout ou mise à jour de la source
       if (!map.getSource(sourceId)) {
         map.addSource(sourceId, { type: 'geojson', data: geoJson });
       } else {
         (map.getSource(sourceId) as mapboxgl.GeoJSONSource).setData(geoJson);
       }
 
-      // Couche de remplissage
       this.addOrUpdateLayer(map, `${sourceId}-fill`, sourceId, 'fill', {
-        'fill-color': '#4f46e5',
+        'fill-color': color,
         'fill-opacity': 0.3,
       });
 
-      // Couche de contour
       this.addOrUpdateLayer(map, `${sourceId}-outline`, sourceId, 'line', {
-        'line-color': '#4f46e5',
+        'line-color': color,
         'line-width': 2,
       });
 
-      // Interaction
       this.addTerritoireInteraction(map, `${sourceId}-fill`, nom, responsable);
     } catch (error) {
-      console.error(`Erreur lors du rendu du territoire ${nom}:`, error);
+      console.error(`Erreur rendu territoire ${nom}:`, error);
     }
   }
 
+  /** Créer ou mettre à jour une couche */
   private addOrUpdateLayer(
     map: Map,
     layerId: string,
@@ -90,10 +87,12 @@ export class MapService {
     type: mapboxgl.AnyLayer['type'],
     paint: mapboxgl.AnyPaint
   ): void {
-    if (map.getLayer(layerId)) return;
-    map.addLayer({ id: layerId, type, source: sourceId, paint });
+    if (!map.getLayer(layerId)) {
+      map.addLayer({ id: layerId, type, source: sourceId, paint });
+    }
   }
 
+  /** Interactions popup sur un territoire */
   private addTerritoireInteraction(map: Map, layerId: string, nom: string, responsable: string): void {
     map.on('click', layerId, (e) => {
       new mapboxgl.Popup()
@@ -101,11 +100,11 @@ export class MapService {
         .setHTML(`<strong>${nom}</strong><br>Responsable : ${responsable}`)
         .addTo(map);
     });
-
     map.on('mouseenter', layerId, () => (map.getCanvas().style.cursor = 'pointer'));
     map.on('mouseleave', layerId, () => (map.getCanvas().style.cursor = ''));
   }
 
+  /** Calculer les bounds de tous les territoires */
   calculateBounds(territoires: TerritoireResponseDTO[]): LngLatBounds | null {
     const bounds = new LngLatBounds();
     let valid = false;
@@ -115,9 +114,7 @@ export class MapService {
         const geoJson = JSON.parse(t.polygoneJson);
         geoJson.coordinates[0].forEach(([lng, lat]: [number, number]) => bounds.extend([lng, lat]));
         valid = true;
-      } catch {
-        // ignorer les erreurs
-      }
+      } catch {}
     });
 
     return valid ? bounds : null;

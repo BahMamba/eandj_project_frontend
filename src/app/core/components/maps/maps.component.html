@@ -1,29 +1,81 @@
+<!-- Header filtre / recherche (optionnel) -->
+<div *ngIf="showFilters" class="flex flex-col md:flex-row gap-2 mb-2 w-full max-w-4xl mx-auto">
+  <!-- Recherche territoire -->
+  <input
+    [formControl]="searchControl"
+    type="text"
+    placeholder="Rechercher un territoire..."
+    class="border border-gray-300 rounded px-3 py-2 focus:ring-indigo-500 focus:border-indigo-500 flex-1"
+  />
+
+  <!-- Dropdown responsable -->
+  <label for="responsable-select" class="sr-only">Responsable</label>
+  <select
+    id="responsable-select"
+    [formControl]="responsableControl"
+    class="border border-gray-300 rounded px-3 py-2 focus:ring-indigo-500 focus:border-indigo-500 flex-1"
+  >
+    <option value="">Tous les responsables</option>
+    <option *ngFor="let user of commerciaux" [value]="user.username">{{ user.username }}</option>
+  </select>
+
+  <!-- Reset filtres -->
+  <button
+    (click)="resetFilters()"
+    class="bg-gray-600 text-white px-3 py-2 rounded hover:bg-gray-700 transition"
+  >
+    Reset filtres
+  </button>
+</div>
+
+<!-- Carte Mapbox -->
 <div class="relative h-[600px] w-full rounded-lg shadow">
   <div id="map" class="h-full w-full"></div>
 
-  <div class="absolute top-2 left-2 z-50 flex gap-2">
-    <button
-      (click)="switchStyle('streets')"
-      [ngClass]="style === 'streets' ? 'bg-indigo-800' : 'bg-indigo-600 hover:bg-indigo-700'"
-      class="px-3 py-1 rounded text-white transition"
-    >
-      Carte
-    </button>
-    <button
-      (click)="switchStyle('hybrid')"
-      [ngClass]="style === 'hybrid' ? 'bg-indigo-800' : 'bg-indigo-600 hover:bg-indigo-700'"
-      class="px-3 py-1 rounded text-white transition"
-    >
-      Hybride
-    </button>
-    <button
-      (click)="recenter()"
-      class="bg-indigo-600 text-white px-3 py-1 rounded hover:bg-indigo-700 transition"
-    >
-      Recentrer
-    </button>
+  <!-- Loader Map -->
+  <div *ngIf="loading" class="absolute inset-0 z-50 flex items-center justify-center bg-white/50">
+    <div class="loader border-4 border-indigo-500 border-t-transparent rounded-full w-12 h-12 animate-spin"></div>
   </div>
 
+  <!-- Bouton menu flottant pour les contrôles carte -->
+  <div class="absolute top-2 right-16 z-50">
+    <div class="relative">
+      <button
+        (click)="menuOpen = !menuOpen"
+        class="bg-indigo-600 text-white px-4 py-2 rounded shadow hover:bg-indigo-700 transition"
+      >
+        Menu Carte
+      </button>
+
+      <div *ngIf="menuOpen" class="absolute right-0 mt-2 w-40 bg-white rounded shadow-lg flex flex-col gap-2 p-2 z-50">
+        <!-- Changer style carte -->
+        <button
+          (click)="switchStyle('streets'); menuOpen=false"
+          [ngClass]="style === 'streets' ? 'bg-indigo-800 text-white' : 'bg-gray-100 hover:bg-gray-200'"
+          class="px-3 py-1 rounded transition"
+        >
+          Carte
+        </button>
+        <button
+          (click)="switchStyle('hybrid'); menuOpen=false"
+          [ngClass]="style === 'hybrid' ? 'bg-indigo-800 text-white' : 'bg-gray-100 hover:bg-gray-200'"
+          class="px-3 py-1 rounded transition"
+        >
+          Hybride
+        </button>
+
+        <!-- Recentrer carte -->
+        <button
+          (click)="recenter(); menuOpen=false"
+          class="bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded transition"
+        >
+          Recentrer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Crédit Map -->
   <div class="absolute bottom-2 right-2 text-xs text-gray-600">
     © Mapbox © OpenStreetMap © Maxar
   </div>

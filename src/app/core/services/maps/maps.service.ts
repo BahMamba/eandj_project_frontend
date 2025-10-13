@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import mapboxgl, { Map, LngLatBounds } from 'mapbox-gl';
 import { TerritoireResponseDTO } from '../../utils/models/territory.model';
+import MapboxDraw from '@mapbox/mapbox-gl-draw';
 
 @Injectable({ providedIn: 'root' })
 export class MapService {
@@ -21,6 +22,33 @@ export class MapService {
       maxZoom: 18,
     });
   }
+
+
+  enableDrawing(map: mapboxgl.Map): MapboxDraw {
+    const draw = new MapboxDraw({
+      displayControlsDefault: false,
+      controls: {
+        polygon: true,
+        trash: true,
+      },
+      defaultMode: 'draw_polygon',
+    });
+    map.addControl(draw, 'top-left');
+    return draw;
+  }
+
+
+  getDrawnPolygonGeoJson(draw: MapboxDraw): string | null {
+    const data = draw.getAll();
+    if (data.features.length === 0) return null;
+    return JSON.stringify(data.features[0].geometry);
+  }
+
+  /** Nettoyer le dessin */
+  clearDraw(draw: MapboxDraw): void {
+    draw.deleteAll();
+  }
+
 
   addTerritoireToMap(map: Map, territoire: TerritoireResponseDTO): void {
     const { id, nom, responsable, polygoneJson } = territoire;

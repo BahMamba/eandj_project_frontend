@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, AfterViewInit, OnDestroy, inject } from '@angular/core';
-import mapboxgl, { Map, NavigationControl, LngLatBounds } from 'mapbox-gl';
+import { Component, Input, Output, EventEmitter, AfterViewInit, OnDestroy, inject } from '@angular/core';
+import mapboxgl, { Map, NavigationControl } from 'mapbox-gl';
 import { NotificationService } from '../../services/modals/notification.service';
 import { TerritoireResponseDTO } from '../../utils/models/territory.model';
 import { MapService } from '../../services/maps/maps.service';
@@ -25,6 +25,8 @@ export class MapsComponent implements AfterViewInit, OnDestroy {
     hybrid: 'mapbox://styles/mapbox/satellite-streets-v11',
   };
 
+  @Output() mapReady = new EventEmitter<Map>(); // ✅ nouvel événement
+
   currentStyle: 'streets' | 'hybrid' = 'streets';
 
   ngAfterViewInit(): void {
@@ -32,6 +34,7 @@ export class MapsComponent implements AfterViewInit, OnDestroy {
     this.map.addControl(new NavigationControl({ showCompass: true }), 'top-right');
 
     this.map.on('load', () => {
+      this.mapReady.emit(this.map); // ✅ informe le parent
       this.loadTerritoires();
     });
 
@@ -43,7 +46,6 @@ export class MapsComponent implements AfterViewInit, OnDestroy {
 
   private loadTerritoires(): void {
     if (!this.territoires?.length) return;
-
     this.territoires.forEach((t) => this.mapService.addTerritoireToMap(this.map, t));
 
     const bounds = this.mapService.calculateBounds(this.territoires);

@@ -1,118 +1,90 @@
-// src/app/core/components/territoire-form/territoire-form.component.ts
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, AfterViewInit, inject } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import mapboxgl, { Map } from 'mapbox-gl';
-import MapboxDraw from '@mapbox/mapbox-gl-draw';
-import { NotificationService } from '../../services/modals/notification.service';
-import { TerritoireDTO, TerritoireResponseDTO } from '../../utils/models/territory.model';
-import { UserResponseDTO } from '../../utils/models/user.model';
-import { UserManagingService } from '../../services/user/user-managing.service';
+import { Component, OnInit, ViewChild } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TerritoireService } from '../../services/territory/territory.service';
-import { MapsComponent } from '../maps/maps.component';
+import { UserManagingService } from '../../services/user/user-managing.service';
+import { NotificationService } from '../../../core/services/modals/notification.service';
+import { MapService } from '../../services/maps/maps.service';
+import { MapsComponent } from '../../../core/components/maps/maps.component';
+import { UserResponseDTO } from '../../utils/models/user.model';
+import mapboxgl from 'mapbox-gl';
+import MapboxDraw from '@mapbox/mapbox-gl-draw';
 
 @Component({
-  selector: 'app-territoire-form',
+  selector: 'app-create-territoire',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, MapsComponent],
-  templateUrl: './territoire-form.component.html',
-  styleUrl: './territoire-form.component.css',
+  templateUrl: 'territoire-form.component.html',
+  styleUrls: ['territoire-form.component.css'],
 })
-export class TerritoireFormComponent implements OnInit, AfterViewInit {
-  private fb = inject(FormBuilder);
-  private notify = inject(NotificationService);
-  private userService = inject(UserManagingService);
-  private territoireService = inject(TerritoireService);
-
-  private map!: Map;
-  private draw: any;
-
-  territoireForm = this.fb.group({
-    nom: ['', Validators.required],
-    responsable: ['', Validators.required],
-    polygoneJson: ['', Validators.required],
-  });
-
+export class TerritoireFormComponent implements OnInit {
+  form!: FormGroup;
   commerciaux: UserResponseDTO[] = [];
+  map!: mapboxgl.Map;
+  draw!: MapboxDraw;
+
+  @ViewChild(MapsComponent) mapComponent!: MapsComponent;
+
+  constructor(
+    private fb: FormBuilder,
+    private territoireService: TerritoireService,
+    private usersService: UserManagingService,
+    private notify: NotificationService,
+    private mapService: MapService
+  ) {}
 
   ngOnInit(): void {
+    this.form = this.fb.group({
+      nom: ['', Validators.required],
+      responsableId: [null, Validators.required],
+    });
+
     this.loadCommerciaux();
   }
 
-  ngAfterViewInit(): void {
-    this.setupDraw();
-  }
-
-  private loadCommerciaux(): void {
-    this.userService.getAllUsers('', 0, 100).subscribe({
-      next: (res) => {
-        this.commerciaux = res.content.filter((u) => u.role === 'COMMERCIAL');
-      },
+  /** Charger la liste des commerciaux */
+  loadCommerciaux(): void {
+    this.usersService.getAllUsers('', 0, 100).subscribe({
+      next: (res) => (this.commerciaux = res.content),
       error: () => this.notify.showAlert('Erreur lors du chargement des commerciaux'),
     });
   }
 
-  private setupDraw(): void {
-    setTimeout(() => {
-      const mapElement = document.querySelector('#map .mapboxgl-map');
-      if (!mapElement) return this.notify.showAlert('Carte non chargée');
-
-      this.map = (mapElement as any).maplibregl || (mapElement as any).mapboxgl; // Compatible Mapbox/MapLibre
-      this.draw = new MapboxDraw({
-        displayControlsDefault: false,
-        controls: { polygon: true, trash: true },
-      });
-      this.map.addControl(this.draw, 'top-left');
-
-      this.map.on('draw.create', () => this.updatePolygone());
-      this.map.on('draw.update', () => this.updatePolygone());
-      this.map.on('draw.delete', () => this.territoireForm.patchValue({ polygoneJson: '' }));
-    }, 0);
+  /** Appelé quand la carte est initialisée */
+  onMapReady(map: mapboxgl.Map): void {
+    this.map = map;
+    this.draw = this.mapService.enableDrawing(map);
   }
 
-  private updatePolygone(): void {
-    const data = this.draw.getAll();
-    if (data.features.length) {
-      this.territoireForm.patchValue({ polygoneJson: JSON.stringify(data.features[0]) });
+  /** Soumettre le territoire */
+  submit(): void {
+    if (this.form.invalid) {
+      this.notify.showAlert('Veuillez remplir tous les champs');
+      return;
     }
-  }
 
-  getTerritoireForMap(): TerritoireResponseDTO[] {
-    const formValue = this.territoireForm.value;
-    if (formValue.polygoneJson) {
-      return [
-        {
-          id: 0,
-          nom: formValue.nom || '',
-          polygoneJson: formValue.polygoneJson,
-          responsable: formValue.responsable || '',
-        },
-      ];
+    const geoJson = this.mapService.getDrawnPolygonGeoJson(this.draw);
+    if (!geoJson) {
+      this.notify.showAlert('Veuillez dessiner un territoire sur la carte');
+      return;
     }
-    return [];
-  }
 
-  onSave(): void {
-    if (this.territoireForm.invalid) return this.notify.showAlert('Formulaire incomplet');
-
-    const formValue = this.territoireForm.value;
-    const commercial = this.commerciaux.find((c) => c.username === formValue.responsable);
-    if (!commercial) return this.notify.showAlert('Commercial non trouvé');
-
-    const dto: TerritoireDTO = {
-      nom: formValue.nom!,
-      polygoneJson: formValue.polygoneJson!,
-      responsable: commercial.username,
-      responsableId: commercial.id,
+    const dto = {
+      nom: this.form.value.nom,
+      responsableId: this.form.value.responsableId,
+      polygoneJson: geoJson,
     };
 
     this.territoireService.createTerritoire(dto).subscribe({
       next: () => {
-        this.notify.showToast('Territoire créé');
-        this.territoireForm.reset({ nom: '', responsable: '', polygoneJson: '' });
-        this.draw.deleteAll();
+        this.notify.showToast('Territoire créé avec succès');
+        this.form.reset();
+        this.mapService.clearDraw(this.draw);
       },
-      error: (err) => this.notify.showAlert(err.message),
+      error: (err) => {
+        console.error(err);
+        this.notify.showAlert('Erreur lors de la création du territoire');
+      },
     });
   }
 }

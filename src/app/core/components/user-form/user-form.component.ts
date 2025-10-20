@@ -9,7 +9,7 @@ import { NotificationService } from '../../services/modals/notification.service'
   selector: 'app-user-form',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './user-form.component.html'
+  templateUrl: './user-form.component.html',
 })
 export class UserFormComponent implements OnInit {
   private fb = inject(FormBuilder);
@@ -21,46 +21,68 @@ export class UserFormComponent implements OnInit {
   userForm!: FormGroup;
   isEdit = false;
   userId?: number;
+  loading = false;
 
   ngOnInit(): void {
+    this.initForm();
+    this.loadUserIfEdit();
+  }
+
+  /** Initialisation du formulaire */
+  private initForm(): void {
     this.userForm = this.fb.group({
       username: ['', Validators.required],
       email: ['', [Validators.required, Validators.email]],
       phoneNumber: ['', [Validators.required, Validators.minLength(9), Validators.maxLength(13)]],
     });
-
-    this.userId = Number(this.route.snapshot.paramMap.get('id'));
-    if (this.userId) {
-      this.isEdit = true;
-      this.userService.getUserById(this.userId).subscribe(user => {
-        this.userForm.patchValue(user);
-      });
-    }
   }
 
+  /** Chargement des données si édition */
+  private loadUserIfEdit(): void {
+    this.userId = Number(this.route.snapshot.paramMap.get('id'));
+    if (!this.userId) return;
+
+    this.isEdit = true;
+    this.loading = true;
+
+    this.userService.getUserById(this.userId).subscribe({
+      next: (user) => {
+        this.userForm.patchValue(user);
+        this.loading = false;
+      },
+      error: () => (this.loading = false), // message auto via interceptor
+    });
+  }
+
+  /** Soumission du formulaire */
   onSubmit(): void {
-    if (this.userForm.invalid) return;
+    if (this.userForm.invalid) {
+      this.notify.showAlert('Veuillez remplir tous les champs correctement.');
+      return;
+    }
 
     const formValue = this.userForm.value;
-    if (this.isEdit) {
-      this.userService.updateUser(this.userId!, formValue).subscribe({
-        next: () => {
-          this.notify.showToast('Utilisateur mis à jour avec succès');
-          this.router.navigate(['/admin/users']);
-        },
-        error: err => this.notify.showAlert(err.message)
-      });
-    } else {
-      this.userService.createCommercial(formValue).subscribe({
-        next: () => {
-          this.notify.showToast('Utilisateur créé avec succès');
-          this.router.navigate(['/admin/users']);
-        },
-        error: err => this.notify.showAlert(err.message)
-      });
-    }
+    this.loading = true;
+
+    const request$ = this.isEdit
+      ? this.userService.updateUser(this.userId!, formValue)
+      : this.userService.createCommercial(formValue);
+
+    request$.subscribe({
+      next: () => {
+        const message = this.isEdit
+          ? 'Utilisateur mis à jour avec succès'
+          : 'Utilisateur créé avec succès';
+
+        this.notify.showToast(message);
+        this.router.navigate(['/admin/users']);
+        this.loading = false;
+      },
+      error: () => (this.loading = false), // interceptor gère le message d’erreur
+    });
   }
 
+  /** Annuler et revenir à la liste */
   onCancel(): void {
     this.router.navigate(['/admin/users']);
   }

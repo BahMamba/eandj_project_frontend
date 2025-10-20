@@ -53,18 +53,22 @@ export class MapsComponent implements OnInit {
     this.loadCommerciaux();
   }
 
+  /** Charger les commerciaux pour le dropdown */
   private loadCommerciaux(): void {
     this.userService.getAllUsers('', 0, 100).subscribe({
-      next: (res) => this.commerciaux = res.content,
-      error: (err) => this.notify.showAlert(err.message ?? 'Erreur lors du chargement des commerciaux')
+      next: (res) => (this.commerciaux = res.content),
+      // plus besoin de this.notify.showAlert : géré par errorInterceptor
+      error: () => (this.commerciaux = []),
     });
   }
 
+  /** Écoute des filtres */
   private setupSearchListeners(): void {
     this.searchControl.valueChanges.pipe(debounceTime(300)).subscribe(() => this.loadTerritoires());
     this.responsableControl.valueChanges.pipe(debounceTime(300)).subscribe(() => this.loadTerritoires());
   }
 
+  /** Initialisation de la carte */
   private initMap(): void {
     this.map = this.mapService.initMap('map', this.styles[this.style], this.initialCenter, this.initialZoom);
     this.map.addControl(new NavigationControl({ showCompass: true }), 'top-right');
@@ -74,9 +78,11 @@ export class MapsComponent implements OnInit {
       this.loadTerritoires();
     });
 
+    // Gestion interne (erreurs Mapbox non HTTP)
     this.map.on('error', (e) => this.notify.showAlert(e.error?.message ?? 'Erreur de carte'));
   }
 
+  /** Chargement des territoires */
   loadTerritoires(): void {
     const nom = this.searchControl.value ?? '';
     const responsableNom = this.responsableControl.value ?? '';
@@ -89,18 +95,17 @@ export class MapsComponent implements OnInit {
         this.renderTerritoires();
         this.loading = false;
       },
-      error: (err) => {
-        this.notify.showAlert(err.message ?? 'Erreur lors du chargement des territoires');
-        this.loading = false;
-      },
+      error: () => (this.loading = false), // plus besoin de notify.showAlert
     });
   }
 
+  /** Attribution de couleurs */
   private assignColors(): void {
     const colors = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2'];
     let idx = 0;
     this.responsableColors.clear();
-    this.territoires.forEach(t => {
+
+    this.territoires.forEach((t) => {
       if (!this.responsableColors.has(t.responsable)) {
         this.responsableColors.set(t.responsable, colors[idx % colors.length]);
         idx++;
@@ -108,9 +113,10 @@ export class MapsComponent implements OnInit {
     });
   }
 
+  /** Rendu des territoires */
   private renderTerritoires(): void {
     this.clearLayers();
-    this.territoires.forEach(t => {
+    this.territoires.forEach((t) => {
       const color = this.responsableColors.get(t.responsable) ?? '#888888';
       this.mapService.addTerritoireToMap(this.map, t, color);
     });
@@ -118,10 +124,11 @@ export class MapsComponent implements OnInit {
     if (bounds) this.map.fitBounds(bounds, { padding: 50 });
   }
 
+  /** Suppression des couches */
   private clearLayers(): void {
-    this.territoires.forEach(t => {
+    this.territoires.forEach((t) => {
       const id = `territoire-${t.id}`;
-      ['fill', 'outline'].forEach(suffix => {
+      ['fill', 'outline'].forEach((suffix) => {
         const layer = `${id}-${suffix}`;
         if (this.map.getLayer(layer)) this.map.removeLayer(layer);
       });
@@ -129,6 +136,7 @@ export class MapsComponent implements OnInit {
     });
   }
 
+  /** Changement de style de carte */
   switchStyle(style: 'streets' | 'hybrid'): void {
     if (this.style === style) return;
     this.style = style;
@@ -136,10 +144,12 @@ export class MapsComponent implements OnInit {
     this.map.once('style.load', () => this.renderTerritoires());
   }
 
+  /** Recentrer la carte */
   recenter(): void {
     this.map.flyTo({ center: this.initialCenter, zoom: this.initialZoom, essential: true });
   }
 
+  /** Réinitialiser les filtres */
   resetFilters(): void {
     this.searchControl.setValue('');
     this.responsableControl.setValue('');

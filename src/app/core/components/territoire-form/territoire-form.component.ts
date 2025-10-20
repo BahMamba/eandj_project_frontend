@@ -77,7 +77,8 @@ export class TerritoireFormComponent implements OnInit {
         this.form.reset();
         this.mapService.clearDraw(this.draw);
       },
-      error: () => this.notify.showAlert('Erreur lors de la création du territoire'),
+      error: () => {}, 
     });
+
   }
 }

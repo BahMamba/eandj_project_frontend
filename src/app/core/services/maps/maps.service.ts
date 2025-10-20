@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import mapboxgl, { Map, LngLatBounds } from 'mapbox-gl';
+import mapboxgl, { Map, LngLatBounds, LayerSpecification, PaintSpecification } from 'mapbox-gl';
 import { TerritoireResponseDTO } from '../../utils/models/territory.model';
 import MapboxDraw from '@mapbox/mapbox-gl-draw';
 
@@ -12,7 +12,6 @@ export class MapService {
     mapboxgl.accessToken = this.MAPBOX_TOKEN;
   }
 
-  /** Initialiser la carte */
   initMap(containerId: string, styleUrl: string, center: [number, number], zoom: number): Map {
     return new mapboxgl.Map({
       container: containerId,
@@ -24,7 +23,6 @@ export class MapService {
     });
   }
 
-  /** Activer le dessin de polygone */
   enableDrawing(map: Map): MapboxDraw {
     const draw = new MapboxDraw({
       displayControlsDefault: false,
@@ -35,22 +33,21 @@ export class MapService {
     return draw;
   }
 
-  /** Récupérer le GeoJSON dessiné */
   getDrawnPolygonGeoJson(draw: MapboxDraw): string | null {
     const data = draw.getAll();
     return data.features.length ? JSON.stringify(data.features[0].geometry) : null;
   }
 
-  /** Supprimer tous les dessins */
   clearDraw(draw: MapboxDraw): void {
     draw.deleteAll();
   }
 
-  /**
-   * Ajouter un territoire sur la carte
-   * @param color Couleur dynamique pour le responsable
-   */
-  addTerritoireToMap(map: Map, territoire: TerritoireResponseDTO, color: string = '#4f46e5'): void {
+  addTerritoireToMap(
+    map: Map,
+    territoire: TerritoireResponseDTO,
+    color: string = '#4f46e5',
+    highlight: boolean = false
+  ): void {
     const { id, nom, responsable, polygoneJson } = territoire;
     const sourceId = `territoire-${id}`;
 
@@ -63,13 +60,15 @@ export class MapService {
         (map.getSource(sourceId) as mapboxgl.GeoJSONSource).setData(geoJson);
       }
 
+      const fillColor = highlight ? '#ff0000' : color;
+
       this.addOrUpdateLayer(map, `${sourceId}-fill`, sourceId, 'fill', {
-        'fill-color': color,
+        'fill-color': fillColor,
         'fill-opacity': 0.3,
       });
 
       this.addOrUpdateLayer(map, `${sourceId}-outline`, sourceId, 'line', {
-        'line-color': color,
+        'line-color': fillColor,
         'line-width': 2,
       });
 
@@ -79,20 +78,18 @@ export class MapService {
     }
   }
 
-  /** Créer ou mettre à jour une couche */
   private addOrUpdateLayer(
     map: Map,
     layerId: string,
     sourceId: string,
-    type: mapboxgl.AnyLayer['type'],
-    paint: mapboxgl.AnyPaint
+    type: LayerSpecification['type'],
+    paint: PaintSpecification
   ): void {
     if (!map.getLayer(layerId)) {
       map.addLayer({ id: layerId, type, source: sourceId, paint });
     }
   }
 
-  /** Interactions popup sur un territoire */
   private addTerritoireInteraction(map: Map, layerId: string, nom: string, responsable: string): void {
     map.on('click', layerId, (e) => {
       new mapboxgl.Popup()
@@ -104,7 +101,6 @@ export class MapService {
     map.on('mouseleave', layerId, () => (map.getCanvas().style.cursor = ''));
   }
 
-  /** Calculer les bounds de tous les territoires */
   calculateBounds(territoires: TerritoireResponseDTO[]): LngLatBounds | null {
     const bounds = new LngLatBounds();
     let valid = false;

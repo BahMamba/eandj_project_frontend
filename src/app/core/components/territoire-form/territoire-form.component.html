@@ -1,47 +1,40 @@
 <div class="p-4 space-y-6">
-  <h2 class="text-xl font-semibold text-gray-800">Créer un nouveau territoire</h2>
+  <h2 class="text-xl font-semibold text-gray-800">
+    {{ isUpdate ? 'Modifier le territoire' : 'Créer un nouveau territoire' }}
+  </h2>
 
   <form [formGroup]="form" class="space-y-4">
     <div>
       <label class="block text-sm font-medium text-gray-700">Nom du territoire</label>
-      <input
-        formControlName="nom"
-        type="text"
+      <input formControlName="nom" type="text"
         class="mt-1 block w-full border border-gray-300 rounded-lg p-2 focus:ring-indigo-500 focus:border-indigo-500"
-        placeholder="Ex: Territoire de Kaloum"
-      />
+        placeholder="Ex: Territoire de Kaloum"/>
     </div>
 
     <div>
-      <label for="responsableId" class="block text-sm font-medium text-gray-700">Responsable commercial</label>
-      <select
-        id="responsableId"
-        formControlName="responsableId"
-        class="mt-1 block w-full border border-gray-300 rounded-lg p-2 focus:ring-indigo-500 focus:border-indigo-500"
-      >
-        <option value="" disabled selected>-- Sélectionner un commercial --</option>
+      <label for="responsableIdSelect" class="block text-sm font-medium text-gray-700">Responsable commercial</label>
+      <select id="responsableIdSelect" formControlName="responsableId"
+        class="mt-1 block w-full border border-gray-300 rounded-lg p-2 focus:ring-indigo-500 focus:border-indigo-500">
+        <option value="" disabled>-- Sélectionner un commercial --</option>
         <option *ngFor="let user of commerciaux" [value]="user.id">{{ user.username }}</option>
       </select>
     </div>
   </form>
 
   <div class="border rounded-lg overflow-hidden shadow">
-    <!-- Carte -->
     <app-maps
       [showFilters]="false"
       [territoires]="[]"
       [initialCenter]="[-13.6777, 9.5350]"
       [initialZoom]="10"
-      (mapReady)="onMapReady($event)"
-    ></app-maps>
+      (mapReady)="onMapReady($event)">
+    </app-maps>
   </div>
 
   <div class="flex justify-end">
-    <button
-      (click)="submit()"
-      class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-lg shadow transition"
-    >
-      Enregistrer
+    <button (click)="submit()"
+      class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-lg shadow transition">
+      {{ isUpdate ? 'Mettre à jour' : 'Enregistrer' }}
     </button>
   </div>
 </div>

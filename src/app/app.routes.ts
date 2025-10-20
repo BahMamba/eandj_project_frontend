@@ -38,6 +38,15 @@ export const routes: Routes = [
             path: 'view',
             loadComponent: () => import('./core/components/maps/maps.component').then(m => m.MapsComponent),
           },
+
+          {
+            path: 'territories-list',
+            loadComponent: () => import('./core/components/territory-list/territory-list.component').then(m=>m.TerritoryListComponent),
+          },
+          {
+            path: 'edit/:id',
+            loadComponent: () => import('./core/components/territoire-form/territoire-form.component').then(m=>m.TerritoireFormComponent)
+          },
         ],
       },
       {

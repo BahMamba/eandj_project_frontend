@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output, inject, OnInit } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime } from 'rxjs';
+import { ActivatedRoute } from '@angular/router';
 import mapboxgl, { Map as MapboxMap, NavigationControl } from 'mapbox-gl';
 import { NotificationService } from '../../services/modals/notification.service';
 import { MapService } from '../../services/maps/maps.service';
@@ -22,14 +23,12 @@ export class MapsComponent implements OnInit {
   private territoireService = inject(TerritoireService);
   private notify = inject(NotificationService);
   private userService = inject(UserManagingService);
+  private route = inject(ActivatedRoute);
 
-  /** Inputs configurables */
   @Input() showFilters = true;
   @Input() territoires: TerritoireResponseDTO[] = [];
   @Input() initialCenter: [number, number] = [-13.6777, 9.5350];
   @Input() initialZoom = 9;
-
-  /** Output mapReady */
   @Output() mapReady = new EventEmitter<MapboxMap>();
 
   map!: MapboxMap;
@@ -44,91 +43,96 @@ export class MapsComponent implements OnInit {
     hybrid: 'mapbox://styles/mapbox/satellite-streets-v12',
   };
 
-  responsableColors = new Map<string, string>();
+  responsablesColors = new Map<string, string>();
   commerciaux: UserResponseDTO[] = [];
 
   ngOnInit(): void {
     this.initMap();
     this.setupSearchListeners();
     this.loadCommerciaux();
-  }
-
-  /** Charger les commerciaux pour le dropdown */
-  private loadCommerciaux(): void {
-    this.userService.getAllUsers('', 0, 100).subscribe({
-      next: (res) => (this.commerciaux = res.content),
-      // plus besoin de this.notify.showAlert : géré par errorInterceptor
-      error: () => (this.commerciaux = []),
+    this.route.queryParams.subscribe(params => {
+      const id = params['id'];
+      if (id) this.loadTerritoireById(+id);
     });
   }
 
-  /** Écoute des filtres */
+  private loadCommerciaux(): void {
+    this.userService.getAllUsers('', 0, 100).subscribe({
+      next: res => this.commerciaux = res.content,
+      error: () => this.commerciaux = [],
+    });
+  }
+
   private setupSearchListeners(): void {
     this.searchControl.valueChanges.pipe(debounceTime(300)).subscribe(() => this.loadTerritoires());
     this.responsableControl.valueChanges.pipe(debounceTime(300)).subscribe(() => this.loadTerritoires());
   }
 
-  /** Initialisation de la carte */
   private initMap(): void {
     this.map = this.mapService.initMap('map', this.styles[this.style], this.initialCenter, this.initialZoom);
     this.map.addControl(new NavigationControl({ showCompass: true }), 'top-right');
-
     this.map.on('load', () => {
       this.mapReady.emit(this.map);
       this.loadTerritoires();
     });
-
-    // Gestion interne (erreurs Mapbox non HTTP)
-    this.map.on('error', (e) => this.notify.showAlert(e.error?.message ?? 'Erreur de carte'));
+    this.map.on('error', e => this.notify.showAlert(e.error?.message ?? 'Erreur de carte'));
   }
 
-  /** Chargement des territoires */
   loadTerritoires(): void {
     const nom = this.searchControl.value ?? '';
     const responsableNom = this.responsableControl.value ?? '';
-
     this.loading = true;
     this.territoireService.getAllTerritoires(nom, responsableNom, 0, 1000).subscribe({
-      next: (res) => {
+      next: res => {
         this.territoires = res.content;
         this.assignColors();
         this.renderTerritoires();
         this.loading = false;
       },
-      error: () => (this.loading = false), // plus besoin de notify.showAlert
+      error: () => this.loading = false,
     });
   }
 
-  /** Attribution de couleurs */
+  private loadTerritoireById(id: number): void {
+    this.territoireService.getTerritoireById(id).subscribe({
+      next: territoire => {
+        this.territoires = [territoire];
+        this.assignColors();
+        this.renderTerritoires();
+        const bounds = this.mapService.calculateBounds(this.territoires);
+        if (bounds) this.map.fitBounds(bounds, { padding: 50 });
+        this.highlightTerritoire(territoire);
+      },
+      error: () => {},
+    });
+  }
+
   private assignColors(): void {
     const colors = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2'];
     let idx = 0;
-    this.responsableColors.clear();
-
-    this.territoires.forEach((t) => {
-      if (!this.responsableColors.has(t.responsable)) {
-        this.responsableColors.set(t.responsable, colors[idx % colors.length]);
+    this.responsablesColors.clear();
+    this.territoires.forEach(t => {
+      if (!this.responsablesColors.has(t.responsable)) {
+        this.responsablesColors.set(t.responsable, colors[idx % colors.length]);
         idx++;
       }
     });
   }
 
-  /** Rendu des territoires */
   private renderTerritoires(): void {
     this.clearLayers();
-    this.territoires.forEach((t) => {
-      const color = this.responsableColors.get(t.responsable) ?? '#888888';
+    this.territoires.forEach(t => {
+      const color = this.responsablesColors.get(t.responsable) ?? '#888888';
       this.mapService.addTerritoireToMap(this.map, t, color);
     });
     const bounds = this.mapService.calculateBounds(this.territoires);
     if (bounds) this.map.fitBounds(bounds, { padding: 50 });
   }
 
-  /** Suppression des couches */
   private clearLayers(): void {
-    this.territoires.forEach((t) => {
+    this.territoires.forEach(t => {
       const id = `territoire-${t.id}`;
-      ['fill', 'outline'].forEach((suffix) => {
+      ['fill', 'outline'].forEach(suffix => {
         const layer = `${id}-${suffix}`;
         if (this.map.getLayer(layer)) this.map.removeLayer(layer);
       });
@@ -136,7 +140,10 @@ export class MapsComponent implements OnInit {
     });
   }
 
-  /** Changement de style de carte */
+  private highlightTerritoire(t: TerritoireResponseDTO): void {
+    this.mapService.addTerritoireToMap(this.map, t, '#ff0000', true);
+  }
+
   switchStyle(style: 'streets' | 'hybrid'): void {
     if (this.style === style) return;
     this.style = style;
@@ -144,12 +151,10 @@ export class MapsComponent implements OnInit {
     this.map.once('style.load', () => this.renderTerritoires());
   }
 
-  /** Recentrer la carte */
   recenter(): void {
     this.map.flyTo({ center: this.initialCenter, zoom: this.initialZoom, essential: true });
   }
 
-  /** Réinitialiser les filtres */
   resetFilters(): void {
     this.searchControl.setValue('');
     this.responsableControl.setValue('');
